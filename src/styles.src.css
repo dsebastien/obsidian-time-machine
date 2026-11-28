@@ -822,6 +822,125 @@
     padding: 0;
 }
 
+.tm-canvas-preview {
+    @apply relative max-w-full overflow-auto;
+    min-height: 100%;
+    background-color: var(--background-primary);
+}
+
+.tm-canvas-board {
+    @apply relative;
+    width: var(--tm-canvas-board-width);
+    height: var(--tm-canvas-board-height);
+    background-image: radial-gradient(var(--background-modifier-border) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.tm-canvas-node {
+    @apply absolute overflow-hidden rounded border p-3;
+    box-sizing: border-box;
+    left: var(--tm-canvas-node-left);
+    top: var(--tm-canvas-node-top);
+    width: var(--tm-canvas-node-width);
+    height: var(--tm-canvas-node-height);
+    z-index: var(--tm-canvas-node-z);
+    border-color: var(--tm-canvas-color, var(--background-modifier-border));
+    background-color: var(--background-secondary);
+}
+
+.tm-canvas-node[data-canvas-color='1'] {
+    --tm-canvas-color: var(--text-error);
+}
+
+.tm-canvas-node[data-canvas-color='2'] {
+    --tm-canvas-color: var(--text-accent);
+}
+
+.tm-canvas-node[data-canvas-color='3'] {
+    --tm-canvas-color: var(--text-warning);
+}
+
+.tm-canvas-node[data-canvas-color='4'],
+.tm-canvas-node[data-canvas-color='5'],
+.tm-canvas-node[data-canvas-color='6'] {
+    --tm-canvas-color: var(--text-accent);
+}
+
+.tm-canvas-edge[data-canvas-color='1'] {
+    --tm-canvas-color: var(--text-error);
+}
+
+.tm-canvas-edge[data-canvas-color='2'],
+.tm-canvas-edge[data-canvas-color='4'],
+.tm-canvas-edge[data-canvas-color='5'],
+.tm-canvas-edge[data-canvas-color='6'] {
+    --tm-canvas-color: var(--text-accent);
+}
+
+.tm-canvas-edge[data-canvas-color='3'] {
+    --tm-canvas-color: var(--text-warning);
+}
+
+.tm-canvas-node-group {
+    border-style: dashed;
+    background-color: var(--background-secondary-alt);
+}
+
+.tm-canvas-node-markdown {
+    @apply h-full overflow-auto;
+}
+
+.tm-canvas-node-reference {
+    @apply break-words;
+    color: var(--text-muted);
+}
+
+.tm-canvas-node-label {
+    @apply font-medium;
+}
+
+.tm-canvas-edge {
+    @apply absolute;
+    left: var(--tm-canvas-edge-x);
+    top: var(--tm-canvas-edge-y);
+    width: var(--tm-canvas-edge-length);
+    height: 2px;
+    transform: translateY(-50%) rotate(var(--tm-canvas-edge-angle));
+    transform-origin: left center;
+    background-color: var(--tm-canvas-color, var(--text-muted));
+}
+
+.tm-canvas-edge.has-arrow::after {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid var(--tm-canvas-color, var(--text-muted));
+    border-right: 2px solid var(--tm-canvas-color, var(--text-muted));
+    content: '';
+    transform: translate(1px, -50%) rotate(45deg);
+}
+
+.tm-canvas-edge-label {
+    @apply absolute rounded px-1 text-xs;
+    left: var(--tm-canvas-edge-label-x);
+    top: var(--tm-canvas-edge-label-y);
+    color: var(--text-muted);
+    background-color: var(--background-primary);
+    transform: translate(-50%, -50%);
+}
+
+.tm-canvas-preview-error {
+    @apply mb-3 rounded px-3 py-2;
+    color: var(--text-error);
+    background-color: var(--background-secondary);
+}
+
+.tm-past-canvas-source {
+    @apply overflow-auto whitespace-pre-wrap;
+}
+
 /* `flex: 1` plus `min-width: 0` are both required. Without them the row sizes
    to its content, so a long filename pushed the "Side by side" button past the
    panel edge and the version count clean off screen — and the name itself never

@@ -17,7 +17,7 @@ For the fuller experience, run **Time Machine: Compare versions side by side** (
 
 ![The past view open beside the live editor: the version rail and an old version of the note on the left, the note being edited in the middle, and the Time Machine panel with a diff on the right](images/side-by-side.png)
 
-The sidebar is the quick look. The past view is the full one: it opens a Markdown note **as it was**, in a pane beside the editor, so you can read an old version on the left while your real, editable note stays on the right. Drag the divider to resize. Canvas files are also supported; their history opens in a separate tab and shows the saved Canvas JSON and diffs rather than a rendered diagram.
+The sidebar is the quick look. The past view is the full one: it opens a Markdown note **as it was**, in a pane beside the editor, so you can read an old version on the left while your real, editable note stays on the right. Drag the divider to resize. Canvas files are also supported; their history opens in a separate tab and **Visualize version** renders the selected snapshot as a read-only diagram. **Show changes** displays its JSON diff.
 
 Open it with the command **Time Machine: Compare versions side by side**, the two-columns icon in the ribbon, a right-click on a note in the file explorer or inside the editor, or the **Side by side** button in the panel's header (which carries your current selection across).
 

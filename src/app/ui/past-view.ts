@@ -12,7 +12,7 @@ import {
 import { PAST_VIEW_TYPE, PLUGIN_NAME } from '../constants'
 import type { TimeMachinePlugin } from '../plugin'
 import type { DiffComparisonMode } from '../types/plugin-settings.intf'
-import type { GitMetadata } from '../types/snapshot.intf'
+import type { GitMetadata, Snapshot } from '../types/snapshot.intf'
 import { SnapshotSession } from '../domain/snapshot-session'
 import {
     DEFAULT_PAST_VIEW_STATE,
@@ -29,6 +29,7 @@ import { DiffViewerComponent } from './components/diff-viewer'
 import { renderComparisonModeControl } from './components/comparison-mode-control'
 import { renderPastViewModeControl } from './components/past-view-mode-control'
 import { showConfirmDialog } from './components/confirm-modal'
+import { renderCanvasPreview } from './components/canvas-preview'
 import type { HistoryView } from './history-view'
 import { log } from '../../utils/log'
 
@@ -383,11 +384,7 @@ export class PastView extends ItemView implements HistoryView {
         if (!snapshot || !file) return
 
         if (file.extension === 'canvas') {
-            this.clearRenderChild()
-            this.bodyEl.empty()
-            this.bodyEl
-                .createEl('pre', { cls: 'tm-past-canvas-source' })
-                .createEl('code', { text: snapshot.data })
+            await this.renderCanvasVersionBody(snapshot, file)
             return
         }
 
@@ -434,6 +431,39 @@ export class PastView extends ItemView implements HistoryView {
             // A newer body render started while this one was awaiting. It has
             // already replaced `renderChild`, so unload ours directly rather
             // than leaving a live component attached to detached DOM.
+            this.removeChild(child)
+        }
+    }
+
+    private async renderCanvasVersionBody(snapshot: Snapshot, file: TFile): Promise<void> {
+        this.clearRenderChild()
+        const generation = this.renderGeneration
+        this.bodyEl.empty()
+
+        const child = new Component()
+        this.addChild(child)
+        this.renderChild = child
+
+        try {
+            await renderCanvasPreview(this.bodyEl, snapshot.data, this.app, file.path, child)
+        } catch (error) {
+            this.removeChild(child)
+            if (this.renderChild === child) this.renderChild = null
+            if (generation !== this.renderGeneration) return
+
+            log('Failed to render historical Canvas version', 'error', error)
+            this.bodyEl.empty()
+            this.bodyEl.createDiv({
+                cls: 'tm-canvas-preview-error',
+                text: 'This Canvas version could not be rendered. Its JSON source is shown below.'
+            })
+            this.bodyEl
+                .createEl('pre', { cls: 'tm-past-canvas-source' })
+                .createEl('code', { text: snapshot.data })
+            return
+        }
+
+        if (generation !== this.renderGeneration) {
             this.removeChild(child)
         }
     }

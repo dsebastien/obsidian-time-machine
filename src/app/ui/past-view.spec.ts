@@ -73,10 +73,34 @@ test('shows the selected version without creating or changing a note', async () 
     expect(modify).not.toHaveBeenCalled()
 })
 
-test('shows historical Canvas snapshots as JSON source', async () => {
+test('renders historical Canvas snapshots as a read-only diagram', async () => {
     const rec = createRecording()
     const root = createRecordingEl(rec)
-    const canvasJson = '{"nodes":[],"edges":[]}'
+    const canvasJson = JSON.stringify({
+        nodes: [
+            {
+                id: 'text-node',
+                type: 'text',
+                x: -100,
+                y: 30,
+                width: 200,
+                height: 100,
+                text: 'Canvas heading'
+            },
+            {
+                id: 'file-node',
+                type: 'file',
+                x: 200,
+                y: 40,
+                width: 150,
+                height: 100,
+                file: 'notes/reference.md',
+                subpath: '#heading',
+                color: '4'
+            }
+        ],
+        edges: [{ id: 'edge', fromNode: 'text-node', toNode: 'file-node', toSide: 'left' }]
+    })
     const file = Object.assign(new TFile(), {
         path: 'board.canvas',
         name: 'board.canvas',
@@ -94,12 +118,19 @@ test('shows historical Canvas snapshots as JSON source', async () => {
     ])
     const render = spyOn(MarkdownRenderer, 'render').mockResolvedValue()
     const plugin = Object.assign({} as TimeMachinePlugin, {
-        settings: { ...DEFAULT_SETTINGS },
+        settings: { ...DEFAULT_SETTINGS, pastViewDefaultShowDiff: true },
         snapshotCache: new SnapshotCache()
     })
     const leaf = { getViewState: () => ({}) } as WorkspaceLeaf
     const view = new PastView(leaf, plugin)
     Object.assign(view, {
+        state: {
+            filePath: null,
+            boundToFile: false,
+            snapshotId: null,
+            snapshotTimestamp: null,
+            showDiff: true
+        },
         leaf,
         containerEl: { children: [null, root] },
         app: {
@@ -118,7 +149,15 @@ test('shows historical Canvas snapshots as JSON source', async () => {
     await view.updateForFile(file)
     rec.clicksByClass.get('tm-past-diff-toggle')?.()
 
-    expect(rec.classes).toContain('tm-past-canvas-source')
-    expect(rec.texts).toContain(canvasJson)
-    expect(render).not.toHaveBeenCalled()
+    expect(rec.classes).toContain('tm-canvas-preview')
+    expect(rec.classes).toContain('tm-canvas-node tm-canvas-node-text')
+    expect(rec.classes).toContain('tm-canvas-node tm-canvas-node-file')
+    expect(rec.classes).toContain('tm-canvas-edge has-arrow')
+    expect(render).toHaveBeenCalledWith(
+        view.app,
+        'Canvas heading',
+        expect.anything(),
+        file.path,
+        expect.anything()
+    )
 })
