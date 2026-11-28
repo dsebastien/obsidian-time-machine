@@ -152,7 +152,7 @@ test('renders historical Canvas snapshots as a read-only diagram', async () => {
     expect(rec.classes).toContain('tm-canvas-preview')
     expect(rec.classes).toContain('tm-canvas-node tm-canvas-node-text')
     expect(rec.classes).toContain('tm-canvas-node tm-canvas-node-file')
-    expect(rec.classes).toContain('tm-canvas-edge has-arrow')
+    expect(rec.classes).toContain('tm-canvas-edge-arrow')
     expect(render).toHaveBeenCalledWith(
         view.app,
         'Canvas heading',

@@ -67,6 +67,7 @@ export interface MockElement {
     createDiv: (opts?: ElOptions) => MockElement
     createSpan: (opts?: ElOptions) => MockElement
     createEl: (tag: string, opts?: ElOptions) => MockElement
+    createSvg: (tag: string, opts?: ElOptions) => MockElement
     addClass: () => void
     setText: (value: string) => void
     setAttribute: (name: string, value: string) => void
@@ -168,6 +169,7 @@ export function createMockEl(rec: Recording, ownCls = '', clientWidth = 600): Mo
         createDiv: (opts?: ElOptions) => child(opts),
         createSpan: (opts?: ElOptions) => child(opts),
         createEl: (_tag: string, opts?: ElOptions) => child(opts),
+        createSvg: (_tag: string, opts?: ElOptions) => child(opts),
         addClass: () => {},
         setText: (value: string) => {
             rec.texts.push(value)

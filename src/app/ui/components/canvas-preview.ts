@@ -45,6 +45,18 @@ interface Point {
     y: number
 }
 
+type CanvasSide = 'top' | 'right' | 'bottom' | 'left'
+
+interface EdgeGeometry {
+    start: Point
+    end: Point
+    control1: Point
+    control2: Point
+    midpoint: Point
+    fromSide: CanvasSide
+    toSide: CanvasSide
+}
+
 const BOARD_PADDING = 48
 const DEFAULT_BOARD_WIDTH = 800
 const DEFAULT_BOARD_HEIGHT = 500
@@ -178,7 +190,7 @@ function getBounds(nodes: CanvasNode[]): CanvasBounds {
     }
 }
 
-function getAnchor(node: CanvasNode, side: string | undefined, bounds: CanvasBounds): Point {
+function getAnchor(node: CanvasNode, side: CanvasSide, bounds: CanvasBounds): Point {
     const left = node.x - bounds.minX + BOARD_PADDING
     const top = node.y - bounds.minY + BOARD_PADDING
     switch (side) {
@@ -190,12 +202,63 @@ function getAnchor(node: CanvasNode, side: string | undefined, bounds: CanvasBou
             return { x: left + node.width / 2, y: top + node.height }
         case 'left':
             return { x: left, y: top + node.height / 2 }
-        default:
-            return { x: left + node.width / 2, y: top + node.height / 2 }
     }
 }
 
-function setHexColor(element: HTMLElement, color: string | undefined): void {
+function sideDirection(side: CanvasSide): Point {
+    switch (side) {
+        case 'top':
+            return { x: 0, y: -1 }
+        case 'right':
+            return { x: 1, y: 0 }
+        case 'bottom':
+            return { x: 0, y: 1 }
+        case 'left':
+            return { x: -1, y: 0 }
+    }
+}
+
+function resolveSide(side: string | undefined, node: CanvasNode, other: CanvasNode): CanvasSide {
+    if (side === 'top' || side === 'right' || side === 'bottom' || side === 'left') return side
+    const dx = other.x + other.width / 2 - (node.x + node.width / 2)
+    const dy = other.y + other.height / 2 - (node.y + node.height / 2)
+    if (Math.abs(dx) > Math.abs(dy)) return dx >= 0 ? 'right' : 'left'
+    return dy >= 0 ? 'bottom' : 'top'
+}
+
+export function getCanvasEdgeGeometry(
+    from: CanvasNode,
+    to: CanvasNode,
+    edge: CanvasEdge,
+    bounds: CanvasBounds
+): EdgeGeometry {
+    const fromSide = resolveSide(edge.fromSide, from, to)
+    const toSide = resolveSide(edge.toSide, to, from)
+    const start = getAnchor(from, fromSide, bounds)
+    const end = getAnchor(to, toSide, bounds)
+    const distance = Math.max(40, Math.hypot(end.x - start.x, end.y - start.y) / 2)
+    const fromDirection = sideDirection(fromSide)
+    const toDirection = sideDirection(toSide)
+    const control1 = {
+        x: start.x + fromDirection.x * distance,
+        y: start.y + fromDirection.y * distance
+    }
+    const control2 = { x: end.x + toDirection.x * distance, y: end.y + toDirection.y * distance }
+    return {
+        start,
+        end,
+        control1,
+        control2,
+        midpoint: {
+            x: (start.x + 3 * control1.x + 3 * control2.x + end.x) / 8,
+            y: (start.y + 3 * control1.y + 3 * control2.y + end.y) / 8
+        },
+        fromSide,
+        toSide
+    }
+}
+
+function setHexColor(element: HTMLElement | SVGElement, color: string | undefined): void {
     if (color && SAFE_HEX_COLOR.test(color)) {
         element.style.setProperty('--tm-canvas-color', color)
     } else if (color) {
@@ -203,36 +266,46 @@ function setHexColor(element: HTMLElement, color: string | undefined): void {
     }
 }
 
+function renderArrow(group: SVGGElement, tip: Point, side: CanvasSide): void {
+    const direction = sideDirection(side)
+    const base = { x: tip.x + direction.x * 12, y: tip.y + direction.y * 12 }
+    const perpendicular = { x: -direction.y * 7, y: direction.x * 7 }
+    group.createSvg('polygon', {
+        cls: 'tm-canvas-edge-arrow',
+        attr: {
+            points: `${String(tip.x)},${String(tip.y)} ${String(base.x + perpendicular.x)},${String(base.y + perpendicular.y)} ${String(base.x - perpendicular.x)},${String(base.y - perpendicular.y)}`
+        }
+    })
+}
+
 function renderEdges(board: HTMLElement, document: CanvasDocument, bounds: CanvasBounds): void {
     const nodesById = new Map(document.nodes.map((node) => [node.id, node]))
+    const svg = board.createSvg('svg', {
+        cls: 'tm-canvas-edges',
+        attr: { 'width': bounds.width, 'height': bounds.height, 'aria-hidden': 'true' }
+    })
     for (const edge of document.edges) {
         const from = nodesById.get(edge.fromNode)
         const to = nodesById.get(edge.toNode)
         if (!from || !to) continue
 
-        const start = getAnchor(from, edge.fromSide, bounds)
-        const end = getAnchor(to, edge.toSide, bounds)
-        const dx = end.x - start.x
-        const dy = end.y - start.y
-        const line = board.createDiv({
-            cls: 'tm-canvas-edge' + (edge.toEnd === 'none' ? '' : ' has-arrow')
+        const { start, end, control1, control2, midpoint, fromSide, toSide } =
+            getCanvasEdgeGeometry(from, to, edge, bounds)
+        const group = svg.createSvg('g', { cls: 'tm-canvas-edge' })
+        setHexColor(group, edge.color)
+        group.createSvg('path', {
+            cls: 'tm-canvas-edge-path',
+            attr: {
+                d: `M ${String(start.x)} ${String(start.y)} C ${String(control1.x)} ${String(control1.y)} ${String(control2.x)} ${String(control2.y)} ${String(end.x)} ${String(end.y)}`
+            }
         })
-        line.style.setProperty('--tm-canvas-edge-x', `${String(start.x)}px`)
-        line.style.setProperty('--tm-canvas-edge-y', `${String(start.y)}px`)
-        line.style.setProperty('--tm-canvas-edge-length', `${String(Math.hypot(dx, dy))}px`)
-        line.style.setProperty('--tm-canvas-edge-angle', `${String(Math.atan2(dy, dx))}rad`)
-        setHexColor(line, edge.color)
+        if (edge.fromEnd === 'arrow') renderArrow(group, start, fromSide)
+        if (edge.toEnd !== 'none') renderArrow(group, end, toSide)
 
         if (edge.label) {
             const label = board.createDiv({ cls: 'tm-canvas-edge-label', text: edge.label })
-            label.style.setProperty(
-                '--tm-canvas-edge-label-x',
-                `${String((start.x + end.x) / 2)}px`
-            )
-            label.style.setProperty(
-                '--tm-canvas-edge-label-y',
-                `${String((start.y + end.y) / 2)}px`
-            )
+            label.style.setProperty('--tm-canvas-edge-label-x', `${String(midpoint.x)}px`)
+            label.style.setProperty('--tm-canvas-edge-label-y', `${String(midpoint.y)}px`)
         }
     }
 }
