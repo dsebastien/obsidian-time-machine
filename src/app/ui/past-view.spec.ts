@@ -161,3 +161,51 @@ test('renders historical Canvas snapshots as a read-only diagram', async () => {
         expect.anything()
     )
 })
+
+test.each(['', ' \n\t'])(
+    'explains an empty Canvas snapshot without substituting the live file',
+    async (data) => {
+        const rec = createRecording()
+        const root = createRecordingEl(rec)
+        const file = Object.assign(new TFile(), {
+            path: 'board.canvas',
+            name: 'board.canvas',
+            extension: 'canvas'
+        })
+        spyOn(SnapshotService, 'getSnapshots').mockResolvedValue([
+            {
+                id: 'fr-1',
+                path: file.path,
+                ts: 1,
+                data,
+                source: 'file-recovery',
+                metadata: { source: 'file-recovery' }
+            }
+        ])
+        const plugin = Object.assign({} as TimeMachinePlugin, {
+            settings: { ...DEFAULT_SETTINGS },
+            snapshotCache: new SnapshotCache()
+        })
+        const leaf = { getViewState: () => ({}) } as WorkspaceLeaf
+        const view = new PastView(leaf, plugin)
+        Object.assign(view, {
+            leaf,
+            containerEl: { children: [null, root] },
+            app: {
+                vault: { read: mock(() => Promise.resolve('{"nodes":[],"edges":[]}')) },
+                workspace: { requestSaveLayout: mock(() => {}) }
+            },
+            addChild: (child: Component) => child,
+            removeChild: (child: Component) => child
+        })
+
+        await view.onOpen()
+        await view.updateForFile(file)
+
+        expect(rec.texts).toContain(
+            'This Canvas snapshot is empty. No diagram is available for this version.'
+        )
+        expect(rec.classes).not.toContain('tm-canvas-preview')
+        expect(rec.classes).not.toContain('tm-past-canvas-source')
+    }
+)

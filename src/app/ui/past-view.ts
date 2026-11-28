@@ -440,6 +440,14 @@ export class PastView extends ItemView implements HistoryView {
         const generation = this.renderGeneration
         this.bodyEl.empty()
 
+        if (snapshot.data.trim().length === 0) {
+            this.bodyEl.createDiv({
+                cls: 'tm-canvas-preview-error',
+                text: 'This Canvas snapshot is empty. No diagram is available for this version.'
+            })
+            return
+        }
+
         const child = new Component()
         this.addChild(child)
         this.renderChild = child
