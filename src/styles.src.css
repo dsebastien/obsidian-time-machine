@@ -771,6 +771,10 @@
     @apply flex flex-wrap items-center justify-between gap-2;
 }
 
+.tm-past-view-modes {
+    @apply flex flex-wrap items-center gap-2;
+}
+
 .tm-past-diff-toggle {
     @apply flex items-center cursor-pointer;
     gap: 0.35rem;
@@ -816,6 +820,135 @@
 .tm-past-rendered {
     @apply select-text;
     padding: 0;
+}
+
+.tm-canvas-preview {
+    @apply relative max-w-full overflow-auto;
+    min-height: 100%;
+    background-color: var(--canvas-background, var(--background-primary));
+    background-image: radial-gradient(var(--background-modifier-border) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.tm-canvas-board {
+    @apply relative;
+    width: var(--tm-canvas-board-width);
+    height: var(--tm-canvas-board-height);
+    min-width: 100%;
+    min-height: 100%;
+}
+
+.tm-canvas-node {
+    @apply absolute overflow-hidden border p-5;
+    box-sizing: border-box;
+    left: var(--tm-canvas-node-left);
+    top: var(--tm-canvas-node-top);
+    width: var(--tm-canvas-node-width);
+    height: var(--tm-canvas-node-height);
+    z-index: var(--tm-canvas-node-z);
+    border-radius: var(--radius-m);
+    border-color: var(--tm-canvas-color, var(--background-modifier-border-hover));
+    background-color: var(--canvas-background, var(--background-primary));
+}
+
+.tm-canvas-node[data-canvas-color='1'],
+.tm-canvas-edge[data-canvas-color='1'] {
+    --tm-canvas-color: var(--color-red);
+}
+
+.tm-canvas-node[data-canvas-color='2'],
+.tm-canvas-edge[data-canvas-color='2'] {
+    --tm-canvas-color: var(--color-orange);
+}
+
+.tm-canvas-node[data-canvas-color='3'],
+.tm-canvas-edge[data-canvas-color='3'] {
+    --tm-canvas-color: var(--color-yellow);
+}
+
+.tm-canvas-node[data-canvas-color='4'],
+.tm-canvas-edge[data-canvas-color='4'] {
+    --tm-canvas-color: var(--color-green);
+}
+
+.tm-canvas-node[data-canvas-color='5'],
+.tm-canvas-edge[data-canvas-color='5'] {
+    --tm-canvas-color: var(--color-cyan);
+}
+
+.tm-canvas-node[data-canvas-color='6'],
+.tm-canvas-edge[data-canvas-color='6'] {
+    --tm-canvas-color: var(--color-purple);
+}
+
+.tm-canvas-node-group {
+    border-style: dashed;
+    background-color: var(--background-secondary-alt);
+}
+
+.tm-canvas-node-markdown {
+    @apply flex h-full flex-col overflow-auto;
+}
+
+.tm-canvas-node-markdown > * {
+    flex-shrink: 0;
+}
+
+.tm-canvas-node-markdown > :first-child {
+    margin-top: auto;
+}
+
+.tm-canvas-node-markdown > :last-child {
+    margin-bottom: auto;
+}
+
+.tm-canvas-node-reference {
+    @apply break-words;
+    color: var(--text-muted);
+}
+
+.tm-canvas-node-label {
+    @apply font-medium;
+}
+
+.tm-canvas-edges {
+    @apply absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.tm-canvas-edge {
+    color: var(--tm-canvas-color, var(--text-muted));
+}
+
+.tm-canvas-edge path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+.tm-canvas-edge-arrow {
+    fill: currentColor;
+}
+
+.tm-canvas-edge-label {
+    @apply absolute rounded px-1 text-xs;
+    left: var(--tm-canvas-edge-label-x);
+    top: var(--tm-canvas-edge-label-y);
+    color: var(--text-muted);
+    background-color: var(--background-primary);
+    transform: translate(-50%, -50%);
+}
+
+.tm-canvas-preview-error {
+    @apply mb-3 rounded px-3 py-2;
+    color: var(--text-error);
+    background-color: var(--background-secondary);
+}
+
+.tm-past-canvas-source {
+    @apply overflow-auto whitespace-pre-wrap;
 }
 
 /* `flex: 1` plus `min-width: 0` are both required. Without them the row sizes

@@ -12,7 +12,7 @@ import {
 import { PAST_VIEW_TYPE, PLUGIN_NAME } from '../constants'
 import type { TimeMachinePlugin } from '../plugin'
 import type { DiffComparisonMode } from '../types/plugin-settings.intf'
-import type { GitMetadata } from '../types/snapshot.intf'
+import type { GitMetadata, Snapshot } from '../types/snapshot.intf'
 import { SnapshotSession } from '../domain/snapshot-session'
 import {
     DEFAULT_PAST_VIEW_STATE,
@@ -27,7 +27,9 @@ import { renderEmptyState } from './components/empty-state'
 import { TimelineBarComponent } from './components/timeline-bar'
 import { DiffViewerComponent } from './components/diff-viewer'
 import { renderComparisonModeControl } from './components/comparison-mode-control'
+import { renderPastViewModeControl } from './components/past-view-mode-control'
 import { showConfirmDialog } from './components/confirm-modal'
+import { renderCanvasPreview } from './components/canvas-preview'
 import type { HistoryView } from './history-view'
 import { log } from '../../utils/log'
 
@@ -279,7 +281,12 @@ export class PastView extends ItemView implements HistoryView {
         this.renderCommitMeta()
 
         const controls = this.tmHeaderEl.createDiv({ cls: 'tm-past-controls' })
-        this.renderDiffToggle(controls)
+        renderPastViewModeControl(controls, this.state.showDiff, (showDiff) => {
+            this.state.showDiff = showDiff
+            this.persist()
+            this.renderHeader()
+            void this.renderBody()
+        })
         if (this.state.showDiff) {
             renderComparisonModeControl(
                 controls,
@@ -326,28 +333,6 @@ export class PastView extends ItemView implements HistoryView {
                     void this.updateForFile(active)
                 }
             }
-        })
-    }
-
-    private renderDiffToggle(parent: HTMLElement): void {
-        const btn = parent.createEl('button', {
-            cls: 'tm-past-diff-toggle' + (this.state.showDiff ? ' is-active' : ''),
-            text: this.state.showDiff ? 'Showing changes' : 'Show changes',
-            attr: {
-                'aria-pressed': String(this.state.showDiff),
-                'aria-label': this.state.showDiff
-                    ? 'Showing what changed — click to see the version itself'
-                    : 'Show what changed between this version and the note'
-            }
-        })
-        const icon = btn.createSpan({ cls: 'tm-past-diff-toggle-icon' })
-        setIcon(icon, 'git-compare')
-        btn.prepend(icon)
-        btn.addEventListener('click', () => {
-            this.state.showDiff = !this.state.showDiff
-            this.persist()
-            this.renderHeader()
-            void this.renderBody()
         })
     }
 
@@ -398,6 +383,11 @@ export class PastView extends ItemView implements HistoryView {
         const file = this.session.file
         if (!snapshot || !file) return
 
+        if (file.extension === 'canvas') {
+            await this.renderCanvasVersionBody(snapshot, file)
+            return
+        }
+
         // Executable blocks are defused BEFORE rendering: MarkdownRenderer runs
         // every registered post-processor, so a dataviewjs block from an old
         // version would execute — including one the user has since deleted.
@@ -445,6 +435,47 @@ export class PastView extends ItemView implements HistoryView {
         }
     }
 
+    private async renderCanvasVersionBody(snapshot: Snapshot, file: TFile): Promise<void> {
+        this.clearRenderChild()
+        const generation = this.renderGeneration
+        this.bodyEl.empty()
+
+        if (snapshot.data.trim().length === 0) {
+            this.bodyEl.createDiv({
+                cls: 'tm-canvas-preview-error',
+                text: 'This Canvas snapshot is empty. No diagram is available for this version.'
+            })
+            return
+        }
+
+        const child = new Component()
+        this.addChild(child)
+        this.renderChild = child
+
+        try {
+            await renderCanvasPreview(this.bodyEl, snapshot.data, this.app, file.path, child)
+        } catch (error) {
+            this.removeChild(child)
+            if (this.renderChild === child) this.renderChild = null
+            if (generation !== this.renderGeneration) return
+
+            log('Failed to render historical Canvas version', 'error', error)
+            this.bodyEl.empty()
+            this.bodyEl.createDiv({
+                cls: 'tm-canvas-preview-error',
+                text: 'This Canvas version could not be rendered. Its JSON source is shown below.'
+            })
+            this.bodyEl
+                .createEl('pre', { cls: 'tm-past-canvas-source' })
+                .createEl('code', { text: snapshot.data })
+            return
+        }
+
+        if (generation !== this.renderGeneration) {
+            this.removeChild(child)
+        }
+    }
+
     // --- actions -----------------------------------------------------------
 
     private renderActionsMenu(parent: HTMLElement): void {
@@ -478,11 +509,15 @@ export class PastView extends ItemView implements HistoryView {
             )
             menu.addItem((item) =>
                 item
-                    .setTitle('Open this version as a new note')
+                    .setTitle(
+                        this.session.file?.extension === 'canvas'
+                            ? 'Open this version as a new canvas'
+                            : 'Open this version as a new note'
+                    )
                     .setIcon('file-plus')
                     .setDisabled(!hasSelection)
                     .onClick(() => {
-                        void this.handleOpenAsNewNote()
+                        void this.handleOpenAsNewFile()
                     })
             )
 
@@ -557,7 +592,7 @@ export class PastView extends ItemView implements HistoryView {
         }
     }
 
-    private async handleOpenAsNewNote(): Promise<void> {
+    private async handleOpenAsNewFile(): Promise<void> {
         const snapshot = this.session.selectedSnapshot
         const file = this.session.file
         if (!snapshot || !file) return
@@ -573,7 +608,7 @@ export class PastView extends ItemView implements HistoryView {
         try {
             await this.app.workspace.getLeaf('tab').openFile(created)
         } catch (error) {
-            log('Could not open created note', 'error', error)
+            log('Could not open created file', 'error', error)
             new Notice(`Time Machine: Created "${created.name}" but could not open it`)
         }
     }
