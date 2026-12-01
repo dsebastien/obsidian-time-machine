@@ -301,7 +301,7 @@ export class TimelineBarComponent {
             const meta = snapshot.metadata as GitMetadata
             parts.push(`Git commit ${meta.shortHash} — ${meta.commitMessage}`)
         } else {
-            parts.push('File recovery snapshot')
+            parts.push('File Recovery snapshot')
         }
 
         // Joined on one line: Obsidian's tooltip does not honour newlines.
@@ -383,7 +383,7 @@ export class TimelineBarComponent {
 }
 
 function describeSource(source: Snapshot['source']): string {
-    return source === 'git' ? 'Git commit' : 'File recovery'
+    return source === 'git' ? 'Git commit' : 'File Recovery'
 }
 
 export { findSegment }

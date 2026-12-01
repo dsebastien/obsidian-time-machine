@@ -249,7 +249,7 @@ describe('TimelineBarComponent', () => {
         // Position, and the source named rather than left to colour alone.
         expect(tooltips.some((t) => t.includes('Version 1 of 2'))).toBe(true)
         expect(tooltips.some((t) => t.includes('Git commit'))).toBe(true)
-        expect(tooltips.some((t) => t.includes('File recovery'))).toBe(true)
+        expect(tooltips.some((t) => t.includes('File Recovery'))).toBe(true)
     })
 
     test('the rail itself describes the history rather than saying nothing useful', () => {

@@ -140,7 +140,7 @@ export class TimelineSliderComponent {
             setIcon(iconEl, 'clock')
             container.createSpan({
                 cls: 'tm-timeline-slider-source-label',
-                text: 'File recovery'
+                text: 'File Recovery'
             })
         }
     }
