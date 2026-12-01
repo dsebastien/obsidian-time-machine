@@ -69,9 +69,7 @@ export interface HistoryExportHost {
 }
 
 export type HistoryWriteResult =
-    | { kind: 'exported'; file: TFile }
-    | { kind: 'frozen' | 'unchanged' }
-    | null
+    { kind: 'exported'; file: TFile } | { kind: 'frozen' | 'unchanged' } | null
 
 /** The target is captured before fetching; focus changes cannot redirect a write. */
 export async function writeNoteHistory(

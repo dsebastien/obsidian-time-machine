@@ -317,9 +317,7 @@ describe('SnapshotSession', () => {
 
             // Force the mismatch a git id could produce: `git-<hash>` is not
             // file-scoped, so one commit can appear for several notes.
-            session.snapshots = [
-                { ...snap('a', 3000, 'v3'), path: 'somewhere-else.md' } as Snapshot
-            ]
+            session.snapshots = [{ ...snap('a', 3000, 'v3'), path: 'somewhere-else.md' }]
 
             expect(session.selectedSnapshot).toBeNull()
         })
@@ -334,8 +332,8 @@ describe('SnapshotSession', () => {
             session.select('b')
 
             spy.mockResolvedValue([
-                { ...snap('z', 9000, 'other-new'), path: 'other.md' } as Snapshot,
-                { ...snap('b', 2000, 'other-v2'), path: 'other.md' } as Snapshot
+                { ...snap('z', 9000, 'other-new'), path: 'other.md' },
+                { ...snap('b', 2000, 'other-v2'), path: 'other.md' }
             ])
             await session.loadFor(other)
 
