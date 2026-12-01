@@ -12,7 +12,7 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
 
             - name: Setup Bun
               uses: oven-sh/setup-bun@v2
@@ -24,7 +24,7 @@ jobs:
             # runner bun run would fall back to Bun, where no-nodejs-modules
             # misreads every spec's bun:test import as a Node builtin.
             - name: Setup Node
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
 
@@ -37,11 +37,8 @@ jobs:
             # Note that `bun audit fix` cannot rewrite a pin declared in the
             # `overrides` block of package.json — if a fix is blocked there, correct
             # the override by hand.
-            # GHSA-vfj7-8cjw-p6xm (braces <=3.0.3): no patched release exists. Only reached via
-            # commitizen > find-node-modules > findup-sync > micromatch at commit time, with
-            # patterns from this repo, never untrusted input. Drop the ignore once braces ships a fix.
             - name: Audit dependencies
-              run: bun audit --audit-level=high --ignore GHSA-vfj7-8cjw-p6xm
+              run: bun audit --audit-level=high
 
             - name: Type check
               run: bun run tsc
