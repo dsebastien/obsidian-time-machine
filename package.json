@@ -97,7 +97,7 @@
     "dependencies": {
         "date-fns": "4.4.0",
         "diff": "9.0.0",
-        "immer": "11.2.10",
+        "immer": "11.2.14",
         "zod": "^4.6.7"
     }
 }
